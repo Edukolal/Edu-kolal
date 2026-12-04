@@ -37,10 +37,12 @@ const [password, setPassword] = useState('');
 />
 
         <input
-          type="password"
-          placeholder="Password"
-          style={{width:'100%',padding:'12px',margin:'10px 0'}}
-        />
+  type="password"
+  placeholder="Password"
+  value={password}
+  onChange={(e) => setPassword(e.target.value)}
+  style={{width:'100%',padding:'12px',margin:'10px 0'}}
+/>
 
         <button style={{width:'100%',marginTop:'15px'}}>
           Sign In as {role}
