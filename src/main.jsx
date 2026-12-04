@@ -1,35 +1,51 @@
-import React from 'react';
+import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import './style.css';
+
 function App() {
+  const [role, setRole] = useState('Administrator');
+
   return (
-    <div style={{
-      fontFamily: 'Arial',
-      background: '#f0f5ff',
-      minHeight: '100vh',
-      padding: '20px'
-    }}>
-      <header style={{
-        background: '#123b75',
-        color: 'white',
-        padding: '25px',
-        borderRadius: '12px'
-      }}>
+    <div style={{maxWidth:'600px', margin:'auto', padding:'20px'}}>
+      <header>
         <h1>Edu.kolal</h1>
         <p>Learn. Examine. Excel.</p>
       </header>
 
-      <h2>Welcome to Edu.kolal</h2>
-      <p>Your online examination and learning platform.</p>
+      <div className="card">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your Edu.kolal account.</p>
 
-      <div style={{
-        background: 'white',
-        padding: '20px',
-        borderRadius: '12px',
-        marginTop: '20px'
-      }}>
-        <h3>Administrator Dashboard</h3>
-        <p>Manage examinations, teachers, students and results.</p>
+        <label>Select account type</label>
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+          style={{display:'block',width:'100%',padding:'12px',margin:'12px 0'}}
+        >
+          <option>Administrator</option>
+          <option>Teacher</option>
+          <option>Student</option>
+        </select>
+
+        <input
+          type="email"
+          placeholder="Email address"
+          style={{width:'100%',padding:'12px',margin:'10px 0'}}
+        />
+
+        <input
+          type="password"
+          placeholder="Password"
+          style={{width:'100%',padding:'12px',margin:'10px 0'}}
+        />
+
+        <button style={{width:'100%',marginTop:'15px'}}>
+          Sign In as {role}
+        </button>
+
+        <p style={{textAlign:'center',marginTop:'20px'}}>
+          Edu.kolal Examination Platform © 2026
+        </p>
       </div>
     </div>
   );
