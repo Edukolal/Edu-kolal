@@ -1,0 +1,43 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f0f5ff;
+  color: #183153;
+}
+
+header {
+  background: #123b75;
+  color: white;
+  padding: 20px;
+}
+
+button {
+  background: #123b75;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  margin: 15px 0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #00000012;
+}
+
+h1, h2, h3 {
+  color: inherit;
+}
+
+@media (max-width: 600px) {
+  body {
+    font-size: 15px;
+  }
+}
