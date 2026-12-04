@@ -4,7 +4,8 @@ import './style.css';
 import { supabase } from './supabase';
 function App() {
   const [role, setRole] = useState('Administrator');
-
+  const [email, setEmail] = useState('');
+const [password, setPassword] = useState('');
   return (
     <div style={{maxWidth:'600px', margin:'auto', padding:'20px'}}>
       <header>
