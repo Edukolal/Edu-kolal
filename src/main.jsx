@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import './style.css';
-
+import { supabase } from './supabase';
 function App() {
   const [role, setRole] = useState('Administrator');
 
