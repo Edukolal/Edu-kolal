@@ -29,10 +29,12 @@ const [password, setPassword] = useState('');
         </select>
 
         <input
-          type="email"
-          placeholder="Email address"
-          style={{width:'100%',padding:'12px',margin:'10px 0'}}
-        />
+  type="email"
+  placeholder="Email address"
+  value={email}
+  onChange={(e) => setEmail(e.target.value)}
+  style={{width:'100%',padding:'12px',margin:'10px 0'}}
+/>
 
         <input
           type="password"
