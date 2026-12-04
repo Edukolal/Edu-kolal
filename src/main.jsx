@@ -80,9 +80,12 @@ async function handleLogin() {
 
   alert('Welcome to Edu.kolal, ' + profile.display_name);
         }
-        <button style={{width:'100%',marginTop:'15px'}}>
-          Sign In as {role}
-        </button>
+        <button
+  onClick={handleLogin}
+  style={{width:'100%',marginTop:'15px'}}
+>
+  Sign In as {role}
+</button>
 
         <p style={{textAlign:'center',marginTop:'20px'}}>
           Edu.kolal Examination Platform © 2026
