@@ -43,7 +43,43 @@ const [password, setPassword] = useState('');
   onChange={(e) => setPassword(e.target.value)}
   style={{width:'100%',padding:'12px',margin:'10px 0'}}
 />
+async function handleLogin() {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
 
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, is_active, display_name')
+    .eq('user_id', data.user.id)
+    .single();
+
+  if (profileError || !profile || !profile.is_active) {
+    await supabase.auth.signOut();
+    alert('Account not found or inactive.');
+    return;
+  }
+
+  const allowedRoles = {
+    Administrator: ['admin', 'super_admin'],
+    Teacher: ['teacher'],
+    Student: ['student']
+  };
+
+  if (!allowedRoles[role]?.includes(profile.role)) {
+    await supabase.auth.signOut();
+    alert('You do not have permission for this account type.');
+    return;
+  }
+
+  alert('Welcome to Edu.kolal, ' + profile.display_name);
+        }
         <button style={{width:'100%',marginTop:'15px'}}>
           Sign In as {role}
         </button>
