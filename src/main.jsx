@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import './style.css';
 import { supabase } from './supabase';
@@ -6,7 +6,13 @@ function App() {
   const [role, setRole] = useState('Administrator');
   const [email, setEmail] = useState('');
 const [password, setPassword] = useState('');
-  
+const [recoveryMode, setRecoveryMode] = useState(false);
+const [newPassword, setNewPassword] = useState('');
+useEffect(() => {
+  if (window.location.hash.includes('type=recovery')) {
+    setRecoveryMode(true);
+  }
+}, []);
 async function handleLogin() {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -44,10 +50,59 @@ async function handleLogin() {
 
   alert('Welcome to Edu.kolal, ' + profile.display_name);
 }
-  
+async function handlePasswordReset() {
+  if (!email) {
+    alert('Enter your email address first.');async function handleUpdatePassword() {
+  if (newPassword.length < 6) {
+    alert('Password must be at least 6 characters.');
+    return;
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword
+  });
+
+  if (error) {
+    alert(error.message);
+  } else {
+    alert('Password updated successfully. Please sign in.');
+    setRecoveryMode(false);
+    setPassword('');
+    setNewPassword('');
+  }
+                                    }
+    return;
+  }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+
+  if (error) {
+    alert(error.message);
+  } else {
+    alert('Password recovery email sent. Check your inbox.');
+  }
+}
   return (
     <div style={{maxWidth:'600px', margin:'auto', padding:'20px'}}>
-      <header>
+     {recoveryMode ? (
+  <div>
+    <h2>Reset Your Password</h2>
+    <input
+      type="password"
+      placeholder="Enter new password"
+      value={newPassword}
+      onChange={(e) => setNewPassword(e.target.value)}
+      style={{width:'100%',padding:'12px',margin:'10px 0'}}
+    />
+    <button onClick={handleUpdatePassword}>
+      Update Password
+    </button>
+   </>
+)} </div>
+) : (
+  <> <header>
         <h1>Edu.kolal</h1>
         <p>Learn. Examine. Excel.</p>
       </header>
@@ -82,6 +137,13 @@ async function handleLogin() {
   onChange={(e) => setPassword(e.target.value)}
   style={{width:'100%',padding:'12px',margin:'10px 0'}}
 />
+        <button
+  type="button"
+  onClick={handlePasswordReset}
+  style={{marginTop:'10px',background:'transparent',color:'#174477',border:'none'}}
+>
+  Forgot Password?
+</button>
 <button
   onClick={handleLogin}
   style={{width:'100%',marginTop:'15px'}}
