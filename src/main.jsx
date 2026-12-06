@@ -6,6 +6,45 @@ function App() {
   const [role, setRole] = useState('Administrator');
   const [email, setEmail] = useState('');
 const [password, setPassword] = useState('');
+  
+async function handleLogin() {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, is_active, display_name')
+    .eq('user_id', data.user.id)
+    .single();
+
+  if (profileError || !profile || !profile.is_active) {
+    await supabase.auth.signOut();
+    alert('Account not found or inactive.');
+    return;
+  }
+
+  const allowedRoles = {
+    Administrator: ['admin', 'super_admin'],
+    Teacher: ['teacher'],
+    Student: ['student']
+  };
+
+  if (!allowedRoles[role]?.includes(profile.role)) {
+    await supabase.auth.signOut();
+    alert('You do not have permission for this account type.');
+    return;
+  }
+
+  alert('Welcome to Edu.kolal, ' + profile.display_name);
+}
+  
   return (
     <div style={{maxWidth:'600px', margin:'auto', padding:'20px'}}>
       <header>
@@ -43,44 +82,7 @@ const [password, setPassword] = useState('');
   onChange={(e) => setPassword(e.target.value)}
   style={{width:'100%',padding:'12px',margin:'10px 0'}}
 />
-async function handleLogin() {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('role, is_active, display_name')
-    .eq('user_id', data.user.id)
-    .single();
-
-  if (profileError || !profile || !profile.is_active) {
-    await supabase.auth.signOut();
-    alert('Account not found or inactive.');
-    return;
-  }
-
-  const allowedRoles = {
-    Administrator: ['admin', 'super_admin'],
-    Teacher: ['teacher'],
-    Student: ['student']
-  };
-
-  if (!allowedRoles[role]?.includes(profile.role)) {
-    await supabase.auth.signOut();
-    alert('You do not have permission for this account type.');
-    return;
-  }
-
-  alert('Welcome to Edu.kolal, ' + profile.display_name);
-        }
-        <button
+<button
   onClick={handleLogin}
   style={{width:'100%',marginTop:'15px'}}
 >
