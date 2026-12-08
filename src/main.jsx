@@ -10,7 +10,7 @@ function App() {
   const [password, setPassword] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [newPassword, setNewPassword] = useState('');
-
+const [userProfile, setUserProfile] = useState(null);
   useEffect(() => {
     if (window.location.hash.includes('type=recovery')) {
       setRecoveryMode(true);
