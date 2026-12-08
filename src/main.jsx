@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import './style.css';
@@ -19,11 +18,52 @@ function App() {
   const [studentClass, setStudentClass] = useState('10');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  useEffect(() => {
-    if (window.location.hash.includes('type=recovery')) {
-      setRecoveryMode(true);
+  // Subject management
+  const [subjects, setSubjects] = useState([]);
+  const [subjectsLoading, setSubjectsLoading] = useState(false);
+  const [selectedClass, setSelectedClass] = useState('G10');
+  const [selectedPathway, setSelectedPathway] = useState('All');
+  const [showSubjectForm, setShowSubjectForm] = useState(false);
+  const [subjectName, setSubjectName] = useState('');
+  const [subjectCode, setSubjectCode] = useState('');
+  const [subjectPathway, setSubjectPathway] = useState('Core');
+  const [subjectSaving, setSubjectSaving] = useState(false);
+
+  async function loadSubjects() {
+    setSubjectsLoading(true);
+
+    const { data, error } = await supabase
+      .from('subjects')
+      .select('id, name, code, is_active, class_level, pathway')
+      .order('name');
+
+    if (error) {
+      alert('Could not load subjects: ' + error.message);
+    } else {
+      setSubjects(data || []);
     }
-  }, []);
+
+    setSubjectsLoading(false);
+  }
+
+  useEffect(() => {
+    if (
+      userProfile &&
+      ['admin', 'super_admin'].includes(userProfile.role)
+    ) {
+      loadSubjects();
+    }
+  }, [userProfile]);
+
+  useEffect(() => {
+    if (selectedClass === 'F4') {
+      setSubjectPathway('KCSE');
+    } else {
+      setSubjectPathway('Core');
+    }
+
+    setSelectedPathway('All');
+  }, [selectedClass]);
 
   async function handleLogin() {
     if (!email || !password) {
@@ -187,7 +227,65 @@ function App() {
     await supabase.auth.signOut();
     setUserProfile(null);
     setPassword('');
+    setSubjects([]);
   }
+
+  async function handleAddSubject() {
+    if (!subjectName.trim() || !subjectCode.trim()) {
+      alert('Enter the subject name and code.');
+      return;
+    }
+
+    setSubjectSaving(true);
+
+    const { error } = await supabase
+      .from('subjects')
+      .insert({
+        name: subjectName.trim(),
+        code: subjectCode.trim().toUpperCase(),
+        class_level: selectedClass,
+        pathway: selectedClass === 'F4'
+          ? 'KCSE'
+          : subjectPathway,
+        is_active: true
+      });
+
+    if (error) {
+      alert('Could not add subject: ' + error.message);
+    } else {
+      alert('Subject added successfully!');
+      setSubjectName('');
+      setSubjectCode('');
+      setShowSubjectForm(false);
+      await loadSubjects();
+    }
+
+    setSubjectSaving(false);
+  }
+
+  async function handleToggleSubject(subject) {
+    const { error } = await supabase
+      .from('subjects')
+      .update({ is_active: !subject.is_active })
+      .eq('id', subject.id);
+
+    if (error) {
+      alert('Could not update subject: ' + error.message);
+    } else {
+      await loadSubjects();
+    }
+  }
+
+  const filteredSubjects = subjects.filter((subject) => {
+    const matchesClass =
+      subject.class_level === selectedClass;
+
+    const matchesPathway =
+      selectedPathway === 'All' ||
+      subject.pathway === selectedPathway;
+
+    return matchesClass && matchesPathway;
+  });
 
   if (recoveryMode) {
     return (
@@ -207,6 +305,10 @@ function App() {
   }
 
   if (userProfile) {
+    const isAdmin = ['admin', 'super_admin'].includes(
+      userProfile.role
+    );
+
     return (
       <div className="dashboard">
         <header>
@@ -218,13 +320,152 @@ function App() {
           <h2>Welcome, {userProfile.display_name}</h2>
           <p>Account: {userProfile.role}</p>
 
-          {userProfile.role === 'super_admin' ||
-          userProfile.role === 'admin' ? (
+          {isAdmin ? (
             <>
               <h3>Administrator Dashboard</h3>
+
+              <h3>Subject Management</h3>
+              <p>Manage your examination subjects.</p>
+
+              <label>Select class</label>
+              <select
+                value={selectedClass}
+                onChange={(e) => setSelectedClass(e.target.value)}
+              >
+                <option value="G10">Grade 10</option>
+                <option value="11">Grade 11</option>
+                <option value="F4">Form 4 - KCSE</option>
+              </select>
+
+              {selectedClass !== 'F4' && (
+                <>
+                  <label>Select pathway</label>
+                  <select
+                    value={selectedPathway}
+                    onChange={(e) =>
+                      setSelectedPathway(e.target.value)
+                    }
+                  >
+                    <option value="All">All pathways</option>
+                    <option value="Core">Core</option>
+                    <option value="STEM">STEM</option>
+                    <option value="Social Sciences">
+                      Social Sciences
+                    </option>
+                    <option value="Arts & Sports Science">
+                      Arts & Sports Science
+                    </option>
+                  </select>
+                </>
+              )}
+
+              <p>
+                Subjects displayed: {filteredSubjects.length}
+              </p>
+
+              <button
+                onClick={loadSubjects}
+                disabled={subjectsLoading}
+              >
+                {subjectsLoading ? 'Loading...' : 'Refresh Subjects'}
+              </button>
+
+              <button
+                onClick={() => setShowSubjectForm(!showSubjectForm)}
+              >
+                {showSubjectForm ? 'Cancel' : 'Add New Subject'}
+              </button>
+
+              {showSubjectForm && (
+                <div className="card">
+                  <h3>Add Subject</h3>
+
+                  <label>Subject name</label>
+                  <input
+                    type="text"
+                    placeholder="Enter subject name"
+                    value={subjectName}
+                    onChange={(e) =>
+                      setSubjectName(e.target.value)
+                    }
+                  />
+
+                  <label>Subject code</label>
+                  <input
+                    type="text"
+                    placeholder="Enter subject code"
+                    value={subjectCode}
+                    onChange={(e) =>
+                      setSubjectCode(e.target.value)
+                    }
+                  />
+
+                  {selectedClass !== 'F4' && (
+                    <>
+                      <label>Pathway</label>
+                      <select
+                        value={subjectPathway}
+                        onChange={(e) =>
+                          setSubjectPathway(e.target.value)
+                        }
+                      >
+                        <option value="Core">Core</option>
+                        <option value="STEM">STEM</option>
+                        <option value="Social Sciences">
+                          Social Sciences
+                        </option>
+                        <option value="Arts & Sports Science">
+                          Arts & Sports Science
+                        </option>
+                      </select>
+                    </>
+                  )}
+
+                  <button
+                    onClick={handleAddSubject}
+                    disabled={subjectSaving}
+                  >
+                    {subjectSaving ? 'Saving...' : 'Save Subject'}
+                  </button>
+                </div>
+              )}
+
+              <h3>Subject List</h3>
+
+              {subjectsLoading ? (
+                <p>Loading subjects...</p>
+              ) : filteredSubjects.length === 0 ? (
+                <p>No subjects found for this selection.</p>
+              ) : (
+                filteredSubjects.map((subject) => (
+                  <div
+                    key={subject.id}
+                    className="card"
+                    style={{ marginBottom: '12px' }}
+                  >
+                    <strong>{subject.name}</strong>
+                    <p>Code: {subject.code}</p>
+                    <p>Pathway: {subject.pathway || 'Not set'}</p>
+                    <p>
+                      Status: {subject.is_active ? 'Active' : 'Inactive'}
+                    </p>
+
+                    <button
+                      onClick={() => handleToggleSubject(subject)}
+                    >
+                      {subject.is_active
+                        ? 'Deactivate'
+                        : 'Activate'}
+                    </button>
+                  </div>
+                ))
+              )}
+
+              <hr />
+
+              <h3>Other Administration</h3>
               <p>Manage Students</p>
               <p>Manage Teachers</p>
-              <p>Manage Subjects</p>
               <p>Manage Examination Papers</p>
               <p>Manage Payments</p>
               <p>Examination Results</p>
@@ -407,4 +648,3 @@ function App() {
 ReactDOM.createRoot(
   document.getElementById('root')
 ).render(<App />);
-                                               
