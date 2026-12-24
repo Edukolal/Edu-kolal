@@ -18,16 +18,34 @@ function App() {
   const [studentClass, setStudentClass] = useState('10');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // Subject management
+  // Administrator subject management
   const [subjects, setSubjects] = useState([]);
   const [subjectsLoading, setSubjectsLoading] = useState(false);
-  const [selectedClass, setSelectedClass] = useState('G10');
+  const [selectedClass, setSelectedClass] = useState('Grade 10');
   const [selectedPathway, setSelectedPathway] = useState('All');
   const [showSubjectForm, setShowSubjectForm] = useState(false);
   const [subjectName, setSubjectName] = useState('');
   const [subjectCode, setSubjectCode] = useState('');
   const [subjectPathway, setSubjectPathway] = useState('Core');
   const [subjectSaving, setSubjectSaving] = useState(false);
+
+  // Student subject selection
+  const [availableSubjects, setAvailableSubjects] = useState([]);
+  const [studentPathway, setStudentPathway] = useState('STEM');
+  const [studentSelectedIds, setStudentSelectedIds] = useState([]);
+  const [studentSubjectsLoading, setStudentSubjectsLoading] = useState(false);
+  const [submissionLoading, setSubmissionLoading] = useState(false);
+  const [existingSubmission, setExistingSubmission] = useState(null);
+  const [selectionError, setSelectionError] = useState('');
+
+  const className = (level) => {
+    if (level === 4) return 'Form 4';
+    if (level === 10) return 'Grade 10';
+    if (level === 11) return 'Grade 11';
+    return '';
+  };
+
+  const requiredSubjects = userProfile?.class_level === 4 ? 8 : 7;
 
   async function loadSubjects() {
     setSubjectsLoading(true);
@@ -56,7 +74,7 @@ function App() {
   }, [userProfile]);
 
   useEffect(() => {
-    if (selectedClass === 'F4') {
+    if (selectedClass === 'Form 4') {
       setSubjectPathway('KCSE');
     } else {
       setSubjectPathway('Core');
@@ -64,6 +82,182 @@ function App() {
 
     setSelectedPathway('All');
   }, [selectedClass]);
+
+  // Load a student's previous submission
+  async function loadStudentSubmission() {
+    if (!userProfile) return;
+
+    setStudentSubjectsLoading(true);
+    setSelectionError('');
+
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+
+      if (!authData.user) {
+        throw new Error('Please sign in again.');
+      }
+
+      const { data: submission, error } = await supabase
+        .from('student_subject_submissions')
+        .select('id, class_level, pathway, submitted_at')
+        .eq('user_id', authData.user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (submission) {
+        const { data: savedSubjects, error: savedError } =
+          await supabase
+            .from('student_selected_subjects')
+            .select('subject_id')
+            .eq('submission_id', submission.id);
+
+        if (savedError) throw savedError;
+
+        const ids = (savedSubjects || []).map(
+          item => item.subject_id
+        );
+
+        const { data: subjectDetails, error: detailsError } =
+          await supabase
+            .from('subjects')
+            .select('id, name, code')
+            .in('id', ids);
+
+        if (detailsError) throw detailsError;
+
+        setExistingSubmission({
+          ...submission,
+          subjects: subjectDetails || []
+        });
+
+        setStudentPathway(submission.pathway);
+        setStudentSelectedIds(ids);
+      } else {
+        setExistingSubmission(null);
+        setStudentSelectedIds([]);
+        setStudentPathway(
+          userProfile.class_level === 4 ? 'KCSE' : 'STEM'
+        );
+      }
+    } catch (error) {
+      setSelectionError(error.message);
+    } finally {
+      setStudentSubjectsLoading(false);
+    }
+  }
+
+  // Load subjects for the student's class and pathway
+  async function loadStudentAvailableSubjects(pathway) {
+    if (!userProfile || userProfile.role !== 'student') return;
+    if (existingSubmission) return;
+
+    setStudentSubjectsLoading(true);
+    setSelectionError('');
+
+    const currentClass = className(userProfile.class_level);
+
+    try {
+      let query = supabase
+        .from('subjects')
+        .select('id, name, code, pathway')
+        .eq('is_active', true)
+        .eq('class_level', currentClass);
+
+      if (userProfile.class_level === 4) {
+        query = query.eq('pathway', 'KCSE');
+      } else {
+        query = query.in('pathway', ['Core', pathway]);
+      }
+
+      const { data, error } = await query.order('name');
+
+      if (error) throw error;
+
+      setAvailableSubjects(data || []);
+    } catch (error) {
+      setSelectionError(error.message);
+    } finally {
+      setStudentSubjectsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (userProfile?.role === 'student') {
+      loadStudentSubmission();
+    }
+  }, [userProfile]);
+
+  useEffect(() => {
+    if (
+      userProfile?.role === 'student' &&
+      !existingSubmission
+    ) {
+      loadStudentAvailableSubjects(studentPathway);
+    }
+  }, [studentPathway, userProfile, existingSubmission]);
+
+  function toggleStudentSubject(subjectId) {
+    if (existingSubmission) return;
+
+    setStudentSelectedIds(previous => {
+      if (previous.includes(subjectId)) {
+        return previous.filter(id => id !== subjectId);
+      }
+
+      if (previous.length >= requiredSubjects) {
+        alert(
+          `You can select only ${requiredSubjects} subjects.`
+        );
+        return previous;
+      }
+
+      return [...previous, subjectId];
+    });
+  }
+
+  async function handleSubmitSubjects() {
+    if (studentSelectedIds.length !== requiredSubjects) {
+      alert(`Please select exactly ${requiredSubjects} subjects.`);
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `You have selected ${requiredSubjects} subjects. ` +
+      'After submission, your choices cannot be changed by you. Continue?'
+    );
+
+    if (!confirmed) return;
+
+    setSubmissionLoading(true);
+    setSelectionError('');
+
+    try {
+      const { data, error } = await supabase.rpc(
+        'submit_student_subjects',
+        {
+          p_pathway: studentPathway,
+          p_subject_ids: studentSelectedIds
+        }
+      );
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error('Submission was not confirmed.');
+      }
+
+      alert('Your subject selection was submitted successfully!');
+
+      await loadStudentSubmission();
+
+    } catch (error) {
+      setSelectionError(error.message);
+      alert('Submission failed: ' + error.message);
+    } finally {
+      setSubmissionLoading(false);
+    }
+  }
 
   async function handleLogin() {
     if (!email || !password) {
@@ -159,7 +353,7 @@ function App() {
 
         if (profileError || !profile) {
           throw new Error(
-            'Account created, but profile could not be loaded. Contact administrator.'
+            'Account created, but profile could not be loaded.'
           );
         }
 
@@ -168,6 +362,7 @@ function App() {
         alert(
           'Registration successful! Check your email to confirm your account before signing in.'
         );
+
         setRegisterMode(false);
         setPassword('');
         setConfirmPassword('');
@@ -228,6 +423,9 @@ function App() {
     setUserProfile(null);
     setPassword('');
     setSubjects([]);
+    setAvailableSubjects([]);
+    setExistingSubmission(null);
+    setStudentSelectedIds([]);
   }
 
   async function handleAddSubject() {
@@ -244,9 +442,7 @@ function App() {
         name: subjectName.trim(),
         code: subjectCode.trim().toUpperCase(),
         class_level: selectedClass,
-        pathway: selectedClass === 'F4'
-          ? 'KCSE'
-          : subjectPathway,
+        pathway: subjectPathway,
         is_active: true
       });
 
@@ -276,7 +472,7 @@ function App() {
     }
   }
 
-  const filteredSubjects = subjects.filter((subject) => {
+  const filteredSubjects = subjects.filter(subject => {
     const matchesClass =
       subject.class_level === selectedClass;
 
@@ -295,7 +491,7 @@ function App() {
           type="password"
           placeholder="Enter new password"
           value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
+          onChange={e => setNewPassword(e.target.value)}
         />
         <button onClick={handleUpdatePassword}>
           Update Password
@@ -323,28 +519,25 @@ function App() {
           {isAdmin ? (
             <>
               <h3>Administrator Dashboard</h3>
-
               <h3>Subject Management</h3>
               <p>Manage your examination subjects.</p>
 
               <label>Select class</label>
               <select
                 value={selectedClass}
-                onChange={(e) => setSelectedClass(e.target.value)}
+                onChange={e => setSelectedClass(e.target.value)}
               >
-                <option value="G10">Grade 10</option>
-                <option value="11">Grade 11</option>
-                <option value="F4">Form 4 - KCSE</option>
+                <option value="Grade 10">Grade 10</option>
+                <option value="Grade 11">Grade 11</option>
+                <option value="Form 4">Form 4 - KCSE</option>
               </select>
 
-              {selectedClass !== 'F4' && (
+              {selectedClass !== 'Form 4' && (
                 <>
                   <label>Select pathway</label>
                   <select
                     value={selectedPathway}
-                    onChange={(e) =>
-                      setSelectedPathway(e.target.value)
-                    }
+                    onChange={e => setSelectedPathway(e.target.value)}
                   >
                     <option value="All">All pathways</option>
                     <option value="Core">Core</option>
@@ -359,9 +552,7 @@ function App() {
                 </>
               )}
 
-              <p>
-                Subjects displayed: {filteredSubjects.length}
-              </p>
+              <p>Subjects displayed: {filteredSubjects.length}</p>
 
               <button
                 onClick={loadSubjects}
@@ -382,32 +573,24 @@ function App() {
 
                   <label>Subject name</label>
                   <input
-                    type="text"
-                    placeholder="Enter subject name"
                     value={subjectName}
-                    onChange={(e) =>
-                      setSubjectName(e.target.value)
-                    }
+                    onChange={e => setSubjectName(e.target.value)}
+                    placeholder="Enter subject name"
                   />
 
                   <label>Subject code</label>
                   <input
-                    type="text"
-                    placeholder="Enter subject code"
                     value={subjectCode}
-                    onChange={(e) =>
-                      setSubjectCode(e.target.value)
-                    }
+                    onChange={e => setSubjectCode(e.target.value)}
+                    placeholder="Enter subject code"
                   />
 
-                  {selectedClass !== 'F4' && (
+                  {selectedClass !== 'Form 4' && (
                     <>
                       <label>Pathway</label>
                       <select
                         value={subjectPathway}
-                        onChange={(e) =>
-                          setSubjectPathway(e.target.value)
-                        }
+                        onChange={e => setSubjectPathway(e.target.value)}
                       >
                         <option value="Core">Core</option>
                         <option value="STEM">STEM</option>
@@ -435,9 +618,9 @@ function App() {
               {subjectsLoading ? (
                 <p>Loading subjects...</p>
               ) : filteredSubjects.length === 0 ? (
-                <p>No subjects found for this selection.</p>
+                <p>No subjects found.</p>
               ) : (
-                filteredSubjects.map((subject) => (
+                filteredSubjects.map(subject => (
                   <div
                     key={subject.id}
                     className="card"
@@ -453,16 +636,13 @@ function App() {
                     <button
                       onClick={() => handleToggleSubject(subject)}
                     >
-                      {subject.is_active
-                        ? 'Deactivate'
-                        : 'Activate'}
+                      {subject.is_active ? 'Deactivate' : 'Activate'}
                     </button>
                   </div>
                 ))
               )}
 
               <hr />
-
               <h3>Other Administration</h3>
               <p>Manage Students</p>
               <p>Manage Teachers</p>
@@ -481,170 +661,43 @@ function App() {
           ) : (
             <>
               <h3>Student Dashboard</h3>
-              <p>
-                Class: {
-                  userProfile.class_level === 4
-                    ? 'Form 4'
-                    : `Grade ${userProfile.class_level}`
-                }
-              </p>
-              <p>My Subjects</p>
-              <p>Browse Examination Papers</p>
-              <p>My Purchased Papers</p>
-              <p>Take Examination</p>
-              <p>View My Results</p>
-            </>
-          )}
+              <p>Class: {className(userProfile.class_level)}</p>
 
-          <button onClick={handleLogout}>
-            Sign Out
-          </button>
-        </div>
-      </div>
-    );
-  }
+              <hr />
 
-  return (
-    <div className="login-container">
-      <header>
-        <h1>Edu.kolal</h1>
-        <p>Learn. Examine. Excel.</p>
-      </header>
+              <h3>My Subject Selection</h3>
 
-      <div className="card">
-        {registerMode ? (
-          <>
-            <h2>Student Registration</h2>
-            <p>Create your Edu.kolal account.</p>
+              {studentSubjectsLoading ? (
+                <p>Loading your subjects...</p>
+              ) : selectionError ? (
+                <p style={{ color: 'red' }}>{selectionError}</p>
+              ) : existingSubmission ? (
+                <>
+                  <p>
+                    <strong>Selection submitted successfully.</strong>
+                  </p>
+                  <p>Pathway: {existingSubmission.pathway}</p>
+                  <p>
+                    Submitted: {
+                      new Date(
+                        existingSubmission.submitted_at
+                      ).toLocaleString()
+                    }
+                  </p>
 
-            <input
-              type="text"
-              placeholder="Full name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-            />
+                  <h4>Your selected subjects</h4>
 
-            <input
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+                  {existingSubmission.subjects.map(subject => (
+                    <div key={subject.id} className="card">
+                      <strong>{subject.name}</strong>
+                      <p>Code: {subject.code}</p>
+                    </div>
+                  ))}
 
-            <input
-              type="tel"
-              placeholder="Phone number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-
-            <label>Select your class</label>
-            <select
-              value={studentClass}
-              onChange={(e) => setStudentClass(e.target.value)}
-            >
-              <option value="10">Grade 10 - CBE</option>
-              <option value="11">Grade 11 - CBE</option>
-              <option value="4">Form 4 - KCSE</option>
-            </select>
-
-            <input
-              type="password"
-              placeholder="Create password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-
-            <input
-              type="password"
-              placeholder="Confirm password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-
-            <button
-              onClick={handleRegister}
-              disabled={loading}
-            >
-              {loading ? 'Registering...' : 'Create Student Account'}
-            </button>
-
-            <p>
-              Already registered?{' '}
-              <button
-                type="button"
-                onClick={() => setRegisterMode(false)}
-              >
-                Sign In
-              </button>
-            </p>
-          </>
-        ) : (
-          <>
-            <h2>Welcome Back</h2>
-            <p>Sign in to your Edu.kolal account.</p>
-
-            <label>Select account type</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option>Administrator</option>
-              <option>Teacher</option>
-              <option>Student</option>
-            </select>
-
-            <input
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-
-            <button
-              type="button"
-              onClick={handlePasswordReset}
-            >
-              Forgot Password?
-            </button>
-
-            <button
-              onClick={handleLogin}
-              disabled={loading}
-            >
-              {loading ? 'Signing in...' : `Sign In as ${role}`}
-            </button>
-
-            <hr />
-
-            <p>New student?</p>
-            <button
-              type="button"
-              onClick={() => {
-                setRegisterMode(true);
-                setRole('Student');
-              }}
-            >
-              Register as Student
-            </button>
-          </>
-        )}
-
-        <p>
-          Edu.kolal Examination Platform © 2026
-        </p>
-      </div>
-    </div>
-  );
-}
-
-ReactDOM.createRoot(
-  document.getElementById('root')
-).render(<App />);
+                  <p>Your selection is locked. Contact an administrator if a correction is required.</p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Select exactly {requiredSubjects} subjects.
+                    Core subjects are ava
