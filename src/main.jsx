@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import './style.css';
@@ -31,7 +32,7 @@ function App() {
 
   // Student subject selection
   const [availableSubjects, setAvailableSubjects] = useState([]);
-  const [studentPathway, setStudentPathway] = useState('STEM');
+  const [studentPathway, setStudentPathway] = useState('');
   const [studentSelectedIds, setStudentSelectedIds] = useState([]);
   const [studentSubjectsLoading, setStudentSubjectsLoading] = useState(false);
   const [submissionLoading, setSubmissionLoading] = useState(false);
@@ -137,7 +138,7 @@ function App() {
         setExistingSubmission(null);
         setStudentSelectedIds([]);
         setStudentPathway(
-          userProfile.class_level === 4 ? 'KCSE' : 'STEM'
+          userProfile.class_level === 4 ? 'KCSE' : ''
         );
       }
     } catch (error) {
@@ -151,6 +152,11 @@ function App() {
   async function loadStudentAvailableSubjects(pathway) {
     if (!userProfile || userProfile.role !== 'student') return;
     if (existingSubmission) return;
+
+    if (userProfile.class_level !== 4 && !pathway) {
+      setAvailableSubjects([]);
+      return;
+    }
 
     setStudentSubjectsLoading(true);
     setSelectionError('');
@@ -191,7 +197,8 @@ function App() {
   useEffect(() => {
     if (
       userProfile?.role === 'student' &&
-      !existingSubmission
+      !existingSubmission &&
+      (userProfile.class_level === 4 || studentPathway)
     ) {
       loadStudentAvailableSubjects(studentPathway);
     }
@@ -426,6 +433,8 @@ function App() {
     setAvailableSubjects([]);
     setExistingSubmission(null);
     setStudentSelectedIds([]);
+    setStudentPathway('');
+    setSelectionError('');
   }
 
   async function handleAddSubject() {
@@ -694,10 +703,204 @@ function App() {
                     </div>
                   ))}
 
-                  <p>Your selection is locked. Contact an administrator if a correction is required.</p>
+                  <p>
+                    Your selection is locked. Contact an administrator
+                    if a correction is required.
+                  </p>
                 </>
               ) : (
                 <>
                   <p>
                     Select exactly {requiredSubjects} subjects.
-                    Core subjects are ava
+                    Core subjects are available in every pathway.
+                  </p>
+
+                  {userProfile.class_level !== 4 && (
+                    <>
+                      <label>Choose your pathway</label>
+                      <select
+                        value={studentPathway}
+                        onChange={e => {
+                          setStudentPathway(e.target.value);
+                          setStudentSelectedIds([]);
+                        }}
+                      >
+                        <option value="">Choose a pathway</option>
+                        <option value="STEM">STEM</option>
+                        <option value="Social Sciences">
+                          Social Sciences
+                        </option>
+                        <option value="Arts & Sports Science">
+                          Arts & Sports Science
+                        </option>
+                      </select>
+                    </>
+                  )}
+
+                  {userProfile.class_level === 4 && (
+                    <p>Pathway: KCSE</p>
+                  )}
+
+                  {studentPathway && (
+                    <>
+                      <p>
+                        Selected: {studentSelectedIds.length} / {requiredSubjects}
+                      </p>
+
+                      {availableSubjects.length === 0 ? (
+                        <p>No active subjects found for this pathway.</p>
+                      ) : (
+                        availableSubjects.map(subject => (
+                          <label
+                            key={subject.id}
+                            className="card"
+                            style={{
+                              display: 'block',
+                              marginBottom: '10px'
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={studentSelectedIds.includes(subject.id)}
+                              onChange={() => toggleStudentSubject(subject.id)}
+                              disabled={submissionLoading}
+                            />
+                            {' '}
+                            <strong>{subject.name}</strong>
+                            <p>Code: {subject.code}</p>
+                            <small>Category: {subject.pathway}</small>
+                          </label>
+                        ))
+                      )}
+
+                      <button
+                        onClick={handleSubmitSubjects}
+                        disabled={
+                          submissionLoading ||
+                          studentSelectedIds.length !== requiredSubjects
+                        }
+                      >
+                        {submissionLoading
+                          ? 'Submitting...'
+                          : 'Submit Subjects'}
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          <hr />
+          <button onClick={handleLogout}>Logout</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card">
+      <h1>Edu.kolal</h1>
+      <p>Learn. Examine. Excel.</p>
+
+      <h2>{registerMode ? 'Student Registration' : 'Login'}</h2>
+
+      <label>Account type</label>
+      <select
+        value={role}
+        onChange={e => setRole(e.target.value)}
+        disabled={registerMode}
+      >
+         <option value="Administrator">Administrator</option>
+        <option value="Teacher">Teacher</option>
+        <option value="Student">Student</option>
+      </select>
+
+      {registerMode && (
+        <>
+          <label>Full name</label>
+          <input
+            value={fullName}
+            onChange={e => setFullName(e.target.value)}
+            placeholder="Full name"
+          />
+
+          <label>Phone number</label>
+          <input
+            value={phone}
+            onChange={e => setPhone(e.target.value)}
+            placeholder="Phone number"
+          />
+
+          <label>Class</label>
+          <select
+            value={studentClass}
+            onChange={e => setStudentClass(e.target.value)}
+          >
+            <option value="10">Grade 10</option>
+            <option value="11">Grade 11</option>
+            <option value="4">Form 4</option>
+          </select>
+        </>
+      )}
+
+      <label>Email</label>
+      <input
+        type="email"
+        value={email}
+        onChange={e => setEmail(e.target.value)}
+        placeholder="Email address"
+      />
+
+      <label>Password</label>
+      <input
+        type="password"
+        value={password}
+        onChange={e => setPassword(e.target.value)}
+        placeholder="Password"
+      />
+
+      {registerMode && (
+        <>
+          <label>Confirm password</label>
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={e => setConfirmPassword(e.target.value)}
+            placeholder="Confirm password"
+          />
+        </>
+      )}
+         <button
+        onClick={registerMode ? handleRegister : handleLogin}
+        disabled={loading}
+      >
+        {loading
+          ? 'Please wait...'
+          : registerMode
+          ? 'Create Student Account'
+          : 'Login'}
+      </button>
+
+      {!registerMode && (
+        <>
+          <button onClick={handlePasswordReset}>
+            Forgot Password?
+          </button>
+        </>
+      )}
+
+      {role === 'Student' && (
+        <button onClick={() => setRegisterMode(!registerMode)}>
+          {registerMode ? 'Back to Login' : 'Register as Student'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
