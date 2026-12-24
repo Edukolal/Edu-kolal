@@ -361,3 +361,27 @@ progress {
   font-size: 11px;
   font-weight: bold;
 }
+/* EDUCATIONAL DASHBOARD CARDS */
+
+.card {
+  border: 1px solid #E5ECF5;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card h3 {
+  color: #159B68;
+}
+
+.card button {
+  font-weight: bold;
+}
+
+.card button:hover {
+  background: #159B68;
+}
+
+.dashboard {
+  max-width: 1150px;
+  margin: auto;
+  padding: 20px;
+}
