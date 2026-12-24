@@ -515,11 +515,15 @@ function App() {
     );
 
     return (
-      <div className="dashboard">
-        <header>
-          <h1>Edu.kolal</h1>
-          <p>Learn. Examine. Excel.</p>
-        </header>
+    <header className="edu-header">
+  <div>
+    <h1>Edu.kolal</h1>
+    <p>Learn • Practise • Improve • Excel</p>
+  </div>
+  <div className="edu-header-tag">
+    YOUR LEARNING JOURNEY
+  </div>
+</header>
 
         <div className="card">
           <h2>Welcome, {userProfile.display_name}</h2>
