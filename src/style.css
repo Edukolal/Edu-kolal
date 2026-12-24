@@ -385,3 +385,24 @@ progress {
   margin: auto;
   padding: 20px;
 }
+/* SUBJECT SELECTION DESIGN */
+
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 15px;
+}
+
+.subject-card {
+  background: white;
+  border: 1px solid #DCE7F2;
+  border-left: 5px solid #159B68;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 3px 10px #142B4A0D;
+}
+
+.subject-card:hover {
+  border-left-color: #F4B942;
+  transform: translateY(-3px);
+}
