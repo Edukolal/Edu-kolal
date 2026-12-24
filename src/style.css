@@ -1,43 +1,298 @@
+
+/* =================================
+   EDU.KOLAL - MODERN EDUCATION THEME
+================================= */
+
+:root {
+  --navy: #142B4A;
+  --blue: #2563EB;
+  --green: #159B68;
+  --gold: #F4B942;
+  --purple: #805AD5;
+  --background: #F4F7FB;
+  --white: #FFFFFF;
+  --text: #24364B;
+  --muted: #718096;
+  --border: #E2E8F0;
+  --shadow: 0 5px 20px rgba(20, 43, 74, 0.07);
+}
+
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f0f5ff;
-  color: #183153;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--background);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
 }
+
+/* HEADER */
 
 header {
-  background: #123b75;
+  background: linear-gradient(120deg, #142B4A, #2457A6);
   color: white;
-  padding: 20px;
+  padding: 22px;
+  box-shadow: 0 4px 15px #142b4a20;
 }
 
+header h1,
+header h2,
+header h3 {
+  color: white;
+}
+
+/* HEADINGS */
+
+h1, h2, h3, h4 {
+  color: var(--navy);
+  line-height: 1.3;
+}
+
+h1 {
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 23px;
+}
+
+h3 {
+  font-size: 18px;
+}
+
+/* BUTTONS */
+
 button {
-  background: #123b75;
+  background: linear-gradient(135deg, #2563EB, #1746A2);
   color: white;
   border: none;
-  padding: 12px 20px;
-  border-radius: 8px;
+  padding: 12px 21px;
+  border-radius: 9px;
   cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s ease;
 }
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px #2563eb35;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button.secondary {
+  background: #E8F0FF;
+  color: #2457A6;
+}
+
+button.success {
+  background: var(--green);
+}
+
+/* CARDS */
 
 .card {
   background: white;
-  padding: 20px;
+  padding: 22px;
   margin: 15px 0;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: 0 8px 25px #142b4a12;
+}
+
+/* FORMS */
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #CBD5E0;
+  border-radius: 9px;
+  background: white;
+  color: var(--text);
+  font-size: 14px;
+  margin: 6px 0 14px;
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #2563eb18;
+}
+
+/* LINKS */
+
+a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* TABLES */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
   border-radius: 12px;
-  box-shadow: 0 2px 8px #00000012;
+  overflow: hidden;
 }
 
-h1, h2, h3 {
-  color: inherit;
+th {
+  background: #EAF1FC;
+  color: var(--navy);
+  text-align: left;
+  padding: 13px;
 }
 
-@media (max-width: 600px) {
+td {
+  padding: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* EDUCATIONAL COLOUR ACCENTS */
+
+.green-card {
+  border-left: 5px solid var(--green);
+}
+
+.gold-card {
+  border-left: 5px solid var(--gold);
+}
+
+.blue-card {
+  border-left: 5px solid var(--blue);
+}
+
+.purple-card {
+  border-left: 5px solid var(--purple);
+}
+
+/* DASHBOARD LAYOUT */
+
+.dashboard,
+.container {
+  width: 100%;
+  max-width: 1250px;
+  margin: auto;
+  padding: 20px;
+}
+
+section {
+  margin-bottom: 22px;
+}
+
+/* STATUS LABELS */
+
+.badge,
+.status {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.badge-green {
+  background: #DDF7E9;
+  color: #147D50;
+}
+
+.badge-gold {
+  background: #FFF1CC;
+  color: #936400;
+}
+
+.badge-blue {
+  background: #E0EBFF;
+  color: #2457A6;
+}
+
+/* PROGRESS */
+
+progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--green);
+}
+
+/* SCROLLING */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #AABBD1 #F4F7FB;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 768px) {
   body {
-    font-size: 15px;
+    font-size: 14px;
+  }
+
+  header {
+    padding: 17px;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .card {
+    padding: 17px;
+    margin: 12px 0;
+  }
+
+  .dashboard,
+  .container {
+    padding: 12px;
+  }
+
+  button {
+    padding: 11px 16px;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 400px) {
+  h1 {
+    font-size: 21px;
+  }
+
+  .card {
+    padding: 14px;
   }
 }
