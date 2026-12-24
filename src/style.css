@@ -296,3 +296,36 @@ progress {
     padding: 14px;
   }
 }
+/* EDU.KOLAL DASHBOARD HEADER */
+
+.edu-header {
+  background: linear-gradient(120deg, #142B4A, #159B68);
+  color: white;
+  padding: 28px;
+  border-radius: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.edu-header h1 {
+  color: white;
+  margin: 0;
+  font-size: 30px;
+}
+
+.edu-header p {
+  color: #E5F5EC;
+  margin: 5px 0 0;
+}
+
+.edu-header-tag {
+  background: #F4B942;
+  color: #142B4A;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
