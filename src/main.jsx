@@ -526,8 +526,15 @@ function App() {
 </header>
 
         <div className="card">
-          <h2>Welcome, {userProfile.display_name}</h2>
-          <p>Account: {userProfile.role}</p>
+          <div className="welcome-panel">
+  <div>
+    <h2>Welcome back, {userProfile.display_name}!</h2>
+    <p>Your journey to excellence continues here.</p>
+  </div>
+  <span className="account-label">
+    {isAdmin ? 'ADMINISTRATOR' : 'STUDENT'}
+  </span>
+</div>
 
           {isAdmin ? (
             <>
