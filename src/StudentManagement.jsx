@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
@@ -7,7 +8,8 @@ function StudentManagement() {
   const [classFilter, setClassFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-const [selectedStudent, setSelectedStudent] = useState(null);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+
   async function loadStudents() {
     setLoading(true);
     setError('');
@@ -48,15 +50,14 @@ const [selectedStudent, setSelectedStudent] = useState(null);
     <div className="content-panel">
       <div className="panel-heading">
         <div>
-          <h2>Student Management</h2>
-          <p>View and monitor registered Edu.kolal students.</p>
+          <h2>Student Management Centre</h2>
+          <p>Manage and monitor registered Edu.kolal students.</p>
         </div>
 
         <button className="primary-btn" onClick={loadStudents}>
           Refresh Students
         </button>
       </div>
-
       <div className="stats-grid">
         <div className="stat-card blue-stat">
           <span>Total Students</span>
@@ -99,63 +100,117 @@ const [selectedStudent, setSelectedStudent] = useState(null);
 
       {loading && <p>Loading students...</p>}
 
-      {error && <p className="error-message">{error}</p>}
+      {error && (
+        <p className="error-message">{error}</p>
+      )}
 
       {!loading && !error && (
         <div className="subject-list">
           {filteredStudents.map((student) => (
             <div className="subject-row" key={student.user_id}>
               <div>
-              <strong>
-  {student.display_name || 'Unnamed Student'}
-</strong>
+                <strong>
+                  {student.display_name || 'Unnamed Student'}
+                </strong>
 
-<small>
-  {student.class_level || 'Class not set'}
-</small>
-</div>
+                <small>
+                  {student.class_level || 'Class not set'}
+                </small>
+              </div>
 
-<div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-  <span className={student.is_active ? 'status-active' : 'status-inactive'}>
-    {student.is_active ? 'Active' : 'Inactive'}
-  </span>
+              <div style={{
+                display: 'flex',
+                gap: '10px',
+                alignItems: 'center',
+                flexWrap: 'wrap'
+              }}>
+                <span className={
+                  student.is_active
+                    ? 'status-active'
+                    : 'status-inactive'
+                }>
+                  {student.is_active ? 'Active' : 'Inactive'}
+                </span>
 
-  <button
-    className="primary-btn"
-    onClick={() => setSelectedStudent(student)}
-  >
-    View Profile
-  </button>
-</div>
-</div>
-))}
+                <button
+                  className="primary-btn"
+                  onClick={() => setSelectedStudent(student)}
+                >
+                  View Profile
+                </button>
+              </div>
+            </div>
+          ))}
 
-{filteredStudents.length === 0 && (
-  <p>No students found.</p>
-)}
-</div>
+          {filteredStudents.length === 0 && (
+            <p>No students found.</p>
+          )}
+        </div>
+      )}
+      {selectedStudent && (
+        <div className="content-panel" style={{ marginTop: '20px' }}>
+          <div className="panel-heading">
+            <div>
+              <h2>Student Profile</h2>
+              <p>Registered student information.</p>
+            </div>
 
-{selectedStudent && (
-  <div className="content-panel">
-    <h2>Student Profile</h2>
-    <p><strong>Name:</strong> {selectedStudent.display_name}</p>
-    <p><strong>Class:</strong> {selectedStudent.class_level}</p>
-    <p><strong>Status:</strong> {selectedStudent.is_active ? 'Active' : 'Inactive'}</p>
-    <p><strong>User ID:</strong> {selectedStudent.user_id}</p>
+            <button
+              className="primary-btn"
+              onClick={() => setSelectedStudent(null)}
+            >
+              Close Profile
+            </button>
+          </div>
 
-    <button
-      className="primary-btn"
-      onClick={() => setSelectedStudent(null)}
-    >
-      Close Profile
-    </button>
-  </div>
-)}
-)}
+          <div className="subject-list">
+            <div className="subject-row">
+              <strong>Full Name</strong>
+              <span>
+                {selectedStudent.display_name || 'Not provided'}
+              </span>
+            </div>
 
-</div>
-);
+            <div className="subject-row">
+              <strong>Class</strong>
+              <span>
+                {selectedStudent.class_level || 'Not assigned'}
+              </span>
+            </div>
+
+            <div className="subject-row">
+              <strong>Account Status</strong>
+              <span>
+                {selectedStudent.is_active ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+
+            <div className="subject-row">
+              <strong>Account Role</strong>
+              <span>{selectedStudent.role}</span>
+            </div>
+
+            <div className="subject-row">
+              <strong>User ID</strong>
+              <span style={{ wordBreak: 'break-all' }}>
+                {selectedStudent.user_id}
+              </span>
+            </div>
+
+            <div className="subject-row">
+              <strong>Registration Date</strong>
+              <span>
+                {selectedStudent.created_at
+                  ? new Date(selectedStudent.created_at).toLocaleDateString()
+                  : 'Not available'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
 }
 
 export default StudentManagement;
-  
