@@ -9,7 +9,9 @@ function StudentManagement() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedStudent, setSelectedStudent] = useState(null);
-
+const [selectedPathway, setSelectedPathway] = useState('');
+const [selectedSubjects, setSelectedSubjects] = useState([]);
+const [academicLoading, setAcademicLoading] = useState(false);
   async function loadStudents() {
     setLoading(true);
     setError('');
