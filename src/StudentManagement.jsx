@@ -7,7 +7,7 @@ function StudentManagement() {
   const [classFilter, setClassFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
+const [selectedStudent, setSelectedStudent] = useState(null);
   async function loadStudents() {
     setLoading(true);
     setError('');
