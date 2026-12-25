@@ -28,7 +28,39 @@ function StudentManagement() {
 
     setLoading(false);
   }
+  async function toggleStudentStatus(student) {
+    const newStatus = !student.is_active;
 
+    const confirmed = window.confirm(
+      `Are you sure you want to ${newStatus ? 'ACTIVATE' : 'DEACTIVATE'} this student?`
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ is_active: newStatus })
+      .eq('user_id', student.user_id);
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    setStudents((previous) =>
+      previous.map((s) =>
+        s.user_id === student.user_id
+          ? { ...s, is_active: newStatus }
+          : s
+      )
+    );
+
+    setSelectedStudent((previous) =>
+      previous
+        ? { ...previous, is_active: newStatus }
+        : null
+    );
+  }
   useEffect(() => {
     loadStudents();
   }, []);
@@ -186,9 +218,30 @@ function StudentManagement() {
             </div>
 
             <div className="subject-row">
-              <strong>Account Role</strong>
-              <span>{selectedStudent.role}</span>
-            </div>
+  <strong>Account Status</strong>
+
+  <div style={{
+    display: 'flex',
+    gap: '12px',
+    alignItems: 'center',
+    flexWrap: 'wrap'
+  }}>
+    <span className={
+      selectedStudent.is_active
+        ? 'status-active'
+        : 'status-inactive'
+    }>
+      {selectedStudent.is_active ? 'Active' : 'Inactive'}
+    </span>
+
+    <button
+      className="primary-btn"
+      onClick={() => toggleStudentStatus(selectedStudent)}
+    >
+      {selectedStudent.is_active ? 'Deactivate Account' : 'Activate Account'}
+    </button>
+  </div>
+</div>
 
             <div className="subject-row">
               <strong>User ID</strong>
