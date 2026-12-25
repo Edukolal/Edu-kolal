@@ -859,22 +859,29 @@ function App() {
             </section>
           )}
 
-          {activePage !== 'Overview' &&
-            activePage !== 'Subjects' &&
-            !isStudent &&
-            !isTeacher && (
-              <section className="content-panel">
-                <h2>{activePage}</h2>
-                <p>
-                  This management workspace is ready for the next development stage.
-                </p>
-                <div className="coming-soon">
-                  <span>✦</span>
-                  <h3>{activePage} Workspace</h3>
-                  <p>More management tools will be added here.</p>
-                </div>
-              </section>
-            )}
+        {activePage === 'Students' &&
+  !isStudent &&
+  !isTeacher && (
+    <StudentManagement />
+  )}
+
+{activePage !== 'Overview' &&
+  activePage !== 'Subjects' &&
+  activePage !== 'Students' &&
+  !isStudent &&
+  !isTeacher && (
+    <section className="content-panel">
+      <h2>{activePage}</h2>
+      <p>
+        This management workspace is ready for the next development stage.
+      </p>
+      <div className="coming-soon">
+        <span>✦</span>
+        <h3>{activePage} Workspace</h3>
+        <p>More management tools will be added here.</p>
+      </div>
+    </section>
+  )}
 
           {isStudent && activePage === 'Overview' && (
             <>
