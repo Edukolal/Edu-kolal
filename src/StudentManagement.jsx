@@ -110,23 +110,7 @@ const [selectedStudent, setSelectedStudent] = useState(null);
                   {student.display_name || 'Unnamed Student'}
                 </strong>
 
-                <small>
-                  {student.class_level || 'Class not set'}
-                </small>
-              </div>
-
-              <span className={student.is_active ? 'status-active' : 'status-inactive'}>
-                {student.is_active ? 'Active' : 'Inactive'}
-              </span>
-            </div>
-          ))}
-
-          {filteredStudents.length === 0 && (
-            <p>No students found.</p>
-          )}
-        </div>
-      )}
-    </div>
+              
   );
 }
 
