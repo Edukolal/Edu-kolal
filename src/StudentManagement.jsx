@@ -106,12 +106,56 @@ const [selectedStudent, setSelectedStudent] = useState(null);
           {filteredStudents.map((student) => (
             <div className="subject-row" key={student.user_id}>
               <div>
-                <strong>
-                  {student.display_name || 'Unnamed Student'}
-                </strong>
+              <strong>
+  {student.display_name || 'Unnamed Student'}
+</strong>
 
-              
-  );
+<small>
+  {student.class_level || 'Class not set'}
+</small>
+</div>
+
+<div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+  <span className={student.is_active ? 'status-active' : 'status-inactive'}>
+    {student.is_active ? 'Active' : 'Inactive'}
+  </span>
+
+  <button
+    className="primary-btn"
+    onClick={() => setSelectedStudent(student)}
+  >
+    View Profile
+  </button>
+</div>
+</div>
+))}
+
+{filteredStudents.length === 0 && (
+  <p>No students found.</p>
+)}
+</div>
+
+{selectedStudent && (
+  <div className="content-panel">
+    <h2>Student Profile</h2>
+    <p><strong>Name:</strong> {selectedStudent.display_name}</p>
+    <p><strong>Class:</strong> {selectedStudent.class_level}</p>
+    <p><strong>Status:</strong> {selectedStudent.is_active ? 'Active' : 'Inactive'}</p>
+    <p><strong>User ID:</strong> {selectedStudent.user_id}</p>
+
+    <button
+      className="primary-btn"
+      onClick={() => setSelectedStudent(null)}
+    >
+      Close Profile
+    </button>
+  </div>
+)}
+)}
+
+</div>
+);
 }
 
 export default StudentManagement;
+  
