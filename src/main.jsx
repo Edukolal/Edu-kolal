@@ -874,7 +874,11 @@ function App() {
   !isTeacher && (
     <StudentManagement />
   )}
-
+{activePage === 'Examination Papers' &&
+  !isStudent &&
+  !isTeacher && (
+    <ExaminationPapers />
+)}
 {activePage !== 'Overview' &&
   activePage !== 'Subjects' &&
   activePage !== 'Students' &&
