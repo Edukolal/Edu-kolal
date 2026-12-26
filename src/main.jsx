@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import StudentManagement from './StudentManagement';
+import ExaminationPapers from './ExaminationPapers';
 import './style.css';
 import { supabase } from './supabase';
 
