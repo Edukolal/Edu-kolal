@@ -14,7 +14,29 @@ function ExaminationPapers() {
   const [price, setPrice] = useState('20');
 
   const [subjects, setSubjects] = useState([]);
+const uploadPaper = async () => {
+  if (!selectedFile || !paperTitle || !subject) {
+    alert('Enter the paper title, select a subject and choose a file.');
+    return;
+  }
 
+  setUploading(true);
+
+  const filePath = `${selectedClass}/${Date.now()}_${selectedFile.name}`;
+
+  const { error } = await supabase.storage
+    .from('examination-papers')
+    .upload(filePath, selectedFile);
+
+  if (error) {
+    alert(error.message);
+    setUploading(false);
+    return;
+  }
+
+  alert('Paper uploaded successfully!');
+  setUploading(false);
+};
   const learningLevels = [
     'Grade 10',
     'Grade 11',
