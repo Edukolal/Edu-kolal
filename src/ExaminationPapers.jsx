@@ -134,12 +134,13 @@ const uploadPaper = async () => {
         </div>
 
         <button
-          type="button"
-          className="primary-button"
-          onClick={() => setShowForm(!showForm)}
-        >
-          {showForm ? 'Close Form' : 'Prepare Paper'}
-        </button>
+  type="button"
+  className="primary-button"
+  onClick={uploadPaper}
+  disabled={uploading}
+>
+  {uploading ? 'Uploading...' : 'Upload Paper'}
+</button>
 {showForm && (
   <div className="form-group">
     <label>Upload examination paper</label>
