@@ -20,7 +20,25 @@ function ExaminationPapers() {
     'Grade 11',
     'Form 4'
   ];
+  useEffect(() => {
+    const loadSubjects = async () => {
+      const { data, error } = await supabase
+        .from('subjects')
+        .select('id, name')
+        .eq('class_level', selectedClass)
+        .eq('is_active', true)
+        .order('name');
 
+      if (error) {
+        console.error('Subject loading error:', error);
+        return;
+      }
+
+      setSubjects(data || []);
+    };
+
+    loadSubjects();
+  }, [selectedClass]);
   return (
     <section className="content-panel">
       <h2>Examination Papers Management</h2>
