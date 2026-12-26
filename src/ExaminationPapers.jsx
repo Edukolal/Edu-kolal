@@ -14,6 +14,8 @@ function ExaminationPapers() {
   const [price, setPrice] = useState('20');
 
   const [subjects, setSubjects] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null);
+const [uploading, setUploading] = useState(false);
 const uploadPaper = async () => {
   if (!selectedFile || !paperTitle || !subject) {
     alert('Enter the paper title, select a subject and choose a file.');
