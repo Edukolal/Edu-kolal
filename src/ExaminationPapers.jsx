@@ -125,12 +125,14 @@ function ExaminationPapers() {
       type="file"
       accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       onChange={(e) => {
-        const file = e.target.files[0];
-        if (file) {
-          console.log('Selected paper:', file.name);
-        }
+        setSelectedFile(e.target.files[0] || null);
       }}
     />
+
+    {selectedFile && (
+      <p>Selected file: {selectedFile.name}</p>
+    )}
+
     <p>Accepted formats: PDF and Word documents.</p>
   </div>
 )}
