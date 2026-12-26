@@ -118,7 +118,22 @@ function ExaminationPapers() {
         >
           {showForm ? 'Close Form' : 'Prepare Paper'}
         </button>
-
+{showForm && (
+  <div className="form-group">
+    <label>Upload examination paper</label>
+    <input
+      type="file"
+      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      onChange={(e) => {
+        const file = e.target.files[0];
+        if (file) {
+          console.log('Selected paper:', file.name);
+        }
+      }}
+    />
+    <p>Accepted formats: PDF and Word documents.</p>
+  </div>
+)}
         <div className="papers-summary">
           <h3>Paper details preview</h3>
           <p><strong>Title:</strong> {paperTitle || 'Not entered'}</p>
