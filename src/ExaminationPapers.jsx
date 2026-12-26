@@ -135,20 +135,21 @@ const uploadPaper = async () => {
           />
         </div>
 
-        <button
+<button
   type="button"
   className="primary-button"
-  onClick={uploadPaper}
-  disabled={uploading}
+  onClick={() => setShowForm(!showForm)}
 >
-  {uploading ? 'Uploading...' : 'Upload Paper'}
+  {showForm ? 'Close Form' : 'Prepare Paper'}
 </button>
+
 {showForm && (
   <div className="form-group">
     <label>Upload examination paper</label>
+
     <input
       type="file"
-      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      accept=".pdf,.doc,.docx"
       onChange={(e) => {
         setSelectedFile(e.target.files[0] || null);
       }}
@@ -159,6 +160,15 @@ const uploadPaper = async () => {
     )}
 
     <p>Accepted formats: PDF and Word documents.</p>
+
+    <button
+      type="button"
+      className="primary-button"
+      onClick={uploadPaper}
+      disabled={uploading}
+    >
+      {uploading ? 'Uploading...' : 'Upload Paper'}
+    </button>
   </div>
 )}
         <div className="papers-summary">
