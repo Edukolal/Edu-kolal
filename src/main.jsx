@@ -6,7 +6,7 @@ import './style.css';
 import { supabase } from './supabase';
 
 function App() {
-  const [role, setRole] = useState('Administrator');
+  const [role, setRole] = useState('Student');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
