@@ -507,7 +507,16 @@ function App() {
           </p>
 
           <h2>{registerMode ? 'Create Account' : 'Welcome Back'}</h2>
-
+{!registerMode && (
+  <select
+    value={role}
+    onChange={(e) => setRole(e.target.value)}
+  >
+    <option value="Student">Student</option>
+    <option value="Teacher">Teacher</option>
+    <option value="Administrator">Administrator</option>
+  </select>
+)}
           {registerMode && (
             <>
               <input
