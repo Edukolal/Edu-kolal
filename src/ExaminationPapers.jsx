@@ -15,8 +15,11 @@ function ExaminationPapers() {
   const [sourceType, setSourceType] = useState('original');
 
   const [subjects, setSubjects] = useState([]);
+  const [papers, setPapers] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [openingPaper, setOpeningPaper] = useState(null);
 
   const learningLevels = [
     'Grade 10',
@@ -25,27 +28,50 @@ function ExaminationPapers() {
   ];
 
   useEffect(() => {
-    const loadSubjects = async () => {
-      setSubject('');
-
-      const { data, error } = await supabase
-        .from('subjects')
-        .select('id, name')
-        .eq('class_level', selectedClass)
-        .eq('is_active', true)
-        .order('name');
-
-      if (error) {
-        console.error('Subject loading error:', error);
-        alert(error.message);
-        return;
-      }
-
-      setSubjects(data || []);
-    };
-
     loadSubjects();
   }, [selectedClass]);
+
+  useEffect(() => {
+    loadPapers();
+  }, []);
+
+  const loadSubjects = async () => {
+    setSubject('');
+
+    const { data, error } = await supabase
+      .from('subjects')
+      .select('id, name')
+      .eq('class_level', selectedClass)
+      .eq('is_active', true)
+      .order('name');
+
+    if (error) {
+      console.error('Subject loading error:', error);
+      alert(error.message);
+      return;
+    }
+
+    setSubjects(data || []);
+  };
+
+  const loadPapers = async () => {
+    setLoading(true);
+
+    const { data, error } = await supabase
+      .from('papers')
+      .select('*, subjects(name)')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Paper loading error:', error);
+      alert(error.message);
+      setLoading(false);
+      return;
+    }
+
+    setPapers(data || []);
+    setLoading(false);
+  };
 
   const uploadPaper = async () => {
     if (!paperTitle.trim() || !subject || !selectedFile) {
@@ -58,29 +84,20 @@ function ExaminationPapers() {
       return;
     }
 
-    if (Number(totalMarks) < 0 || !totalMarks) {
+    if (totalMarks === '' || Number(totalMarks) < 0) {
       alert('Enter valid total marks.');
       return;
     }
 
-    if (Number(price) < 0) {
+    if (price === '' || Number(price) < 0) {
       alert('Enter a valid paper price.');
       return;
     }
 
-    const allowedTypes = [
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    ];
-
     const allowedExtensions = /\.(pdf|doc|docx)$/i;
 
-    if (
-      !allowedExtensions.test(selectedFile.name) ||
-      !allowedTypes.includes(selectedFile.type)
-    ) {
-      alert('Please select a valid PDF or Word document.');
+    if (!allowedExtensions.test(selectedFile.name)) {
+      alert('Please select a PDF or Word document.');
       return;
     }
 
@@ -99,6 +116,8 @@ function ExaminationPapers() {
 
     setUploading(true);
 
+    let filePath = null;
+
     try {
       const { data: { user }, error: userError } =
         await supabase.auth.getUser();
@@ -112,7 +131,7 @@ function ExaminationPapers() {
         '_'
       );
 
-      const filePath =
+      filePath =
         `${selectedClass}/${Date.now()}_${safeFileName}`;
 
       const { error: uploadError } = await supabase.storage
@@ -155,6 +174,8 @@ function ExaminationPapers() {
       setPrice('20');
       setShowForm(false);
 
+      await loadPapers();
+
     } catch (error) {
       console.error('Paper upload error:', error);
       alert(error.message || 'Paper upload failed.');
@@ -163,112 +184,45 @@ function ExaminationPapers() {
     }
   };
 
+  const openPaper = async (paper) => {
+    if (!paper.file_path) {
+      alert('No document is attached to this paper.');
+      return;
+    }
+
+    setOpeningPaper(paper.id);
+
+    try {
+      const { data, error } = await supabase.storage
+        .from('examination-papers')
+        .createSignedUrl(paper.file_path, 60);
+
+      if (error) {
+        throw error;
+      }
+
+      window.location.assign(data.signedUrl);
+
+    } catch (error) {
+      console.error('Document opening error:', error);
+      alert(error.message || 'Could not open the document.');
+    } finally {
+      setOpeningPaper(null);
+    }
+  };
+
+  const getLevelName = (level) => {
+    if (level === 10) return 'Grade 10';
+    if (level === 11) return 'Grade 11';
+    if (level === 4) return 'Form 4';
+    return 'Unknown level';
+  };
+
   return (
     <section className="content-panel">
 
       <h2>Examination Papers Management</h2>
       <p>Manage examination resources on Edu.kolal.</p>
-
-      <div className="form-group">
-        <label>Paper title</label>
-        <input
-          type="text"
-          value={paperTitle}
-          onChange={(e) => setPaperTitle(e.target.value)}
-          placeholder="Enter examination paper title"
-        />
-      </div>
-
-      <div className="form-group">
-        <label>Learning level</label>
-        <select
-          value={selectedClass}
-          onChange={(e) => setSelectedClass(e.target.value)}
-        >
-          {learningLevels.map((level) => (
-            <option key={level} value={level}>
-              {level}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="form-group">
-        <label>Subject</label>
-        <select
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-        >
-          <option value="">Select subject</option>
-          {subjects.map((item) => (
-            <option key={item.id} value={item.name}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="form-group">
-        <label>Paper type</label>
-        <select
-          value={paperType}
-          onChange={(e) => setPaperType(e.target.value)}
-        >
-          <option value="Objective">Objective</option>
-          <option value="Structured">Structured</option>
-          <option value="Mixed">Mixed</option>
-        </select>
-      </div>
-
-      <div className="form-group">
-        <label>Examination year</label>
-        <input
-          type="number"
-          value={examYear}
-          onChange={(e) => setExamYear(e.target.value)}
-        />
-      </div>
-
-      <div className="form-group">
-        <label>Duration (minutes)</label>
-        <input
-          type="number"
-          min="1"
-          value={duration}
-          onChange={(e) => setDuration(e.target.value)}
-        />
-      </div>
-
-      <div className="form-group">
-        <label>Total marks</label>
-        <input
-          type="number"
-          min="0"
-          value={totalMarks}
-          onChange={(e) => setTotalMarks(e.target.value)}
-        />
-      </div>
-
-      <div className="form-group">
-        <label>Paper price (KSh)</label>
-        <input
-          type="number"
-          min="0"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-        />
-      </div>
-
-      <div className="form-group">
-        <label>Paper source</label>
-        <select
-          value={sourceType}
-          onChange={(e) => setSourceType(e.target.value)}
-        >
-          <option value="original">Original</option>
-          <option value="licensed">Licensed</option>
-        </select>
-      </div>
 
       <button
         type="button"
@@ -279,23 +233,127 @@ function ExaminationPapers() {
       </button>
 
       {showForm && (
-        <div className="form-group">
+        <div className="paper-upload-form">
 
-          <label>Upload examination paper</label>
+          <h3>Prepare Examination Paper</h3>
 
-          <input
-            type="file"
-            accept=".pdf,.doc,.docx"
-            onChange={(e) => {
-              setSelectedFile(e.target.files[0] || null);
-            }}
-          />
+          <div className="form-group">
+            <label>Paper title</label>
+            <input
+              type="text"
+              value={paperTitle}
+              onChange={(e) => setPaperTitle(e.target.value)}
+              placeholder="Enter examination paper title"
+            />
+          </div>
 
-          {selectedFile && (
-            <p>Selected file: {selectedFile.name}</p>
-          )}
+          <div className="form-group">
+            <label>Learning level</label>
+            <select
+              value={selectedClass}
+              onChange={(e) => setSelectedClass(e.target.value)}
+            >
+              {learningLevels.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <p>Accepted formats: PDF and Word documents.</p>
+          <div className="form-group">
+            <label>Subject</label>
+            <select
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            >
+              <option value="">Select subject</option>
+              {subjects.map((item) => (
+                <option key={item.id} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Paper type</label>
+            <select
+              value={paperType}
+              onChange={(e) => setPaperType(e.target.value)}
+            >
+              <option value="Objective">Objective</option>
+              <option value="Structured">Structured</option>
+              <option value="Mixed">Mixed</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Examination year</label>
+            <input
+              type="number"
+              value={examYear}
+              onChange={(e) => setExamYear(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Duration (minutes)</label>
+            <input
+              type="number"
+              min="1"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Total marks</label>
+            <input
+              type="number"
+              min="0"
+              value={totalMarks}
+              onChange={(e) => setTotalMarks(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Paper price (KSh)</label>
+            <input
+              type="number"
+              min="0"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Paper source</label>
+            <select
+              value={sourceType}
+              onChange={(e) => setSourceType(e.target.value)}
+            >
+              <option value="original">Original</option>
+              <option value="licensed">Licensed</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Upload examination paper</label>
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx"
+              onChange={(e) =>
+                setSelectedFile(e.target.files[0] || null)
+              }
+            />
+
+            {selectedFile && (
+              <p>Selected file: {selectedFile.name}</p>
+            )}
+
+            <p>Accepted formats: PDF and Word documents.</p>
+          </div>
 
           <button
             type="button"
@@ -309,17 +367,67 @@ function ExaminationPapers() {
         </div>
       )}
 
-      <div className="papers-summary">
-        <h3>Paper details preview</h3>
-        <p><strong>Title:</strong> {paperTitle || 'Not entered'}</p>
-        <p><strong>Level:</strong> {selectedClass}</p>
-        <p><strong>Subject:</strong> {subject || 'Not selected'}</p>
-        <p><strong>Type:</strong> {paperType}</p>
-        <p><strong>Year:</strong> {examYear}</p>
-        <p><strong>Duration:</strong> {duration} minutes</p>
-        <p><strong>Total marks:</strong> {totalMarks}</p>
-        <p><strong>Price:</strong> KSh {price}</p>
-        <p><strong>Source:</strong> {sourceType}</p>
+      <hr />
+
+      <div className="papers-library">
+
+        <h3>Uploaded Examination Papers</h3>
+
+        {loading ? (
+          <p>Loading examination papers...</p>
+        ) : papers.length === 0 ? (
+          <p>No examination papers uploaded yet.</p>
+        ) : (
+          papers.map((paper) => (
+            <div className="paper-card" key={paper.id}>
+
+              <h4>{paper.title}</h4>
+
+              <p>
+                <strong>Level:</strong>{' '}
+                {getLevelName(paper.class_level)}
+              </p>
+
+              <p>
+                <strong>Subject:</strong>{' '}
+                {paper.subjects?.name || 'Unknown subject'}
+              </p>
+
+              <p>
+                <strong>Duration:</strong>{' '}
+                {paper.duration_minutes} minutes
+              </p>
+
+              <p>
+                <strong>Total marks:</strong>{' '}
+                {paper.total_marks}
+              </p>
+
+              <p>
+                <strong>Price:</strong>{' '}
+                KSh {paper.price_kes}
+              </p>
+
+              <p>
+                <strong>Status:</strong>{' '}
+                {paper.status}
+              </p>
+
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => openPaper(paper)}
+                disabled={openingPaper === paper.id}
+              >
+                {openingPaper === paper.id
+                  ? 'Opening...'
+                  : 'View Document'}
+              </button>
+
+            </div>
+          ))
+        )}
+
       </div>
 
     </section>
