@@ -3,16 +3,16 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 
 function ExaminationPapers() {
-  const [papers, setPapers] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
-
   const [paperTitle, setPaperTitle] = useState('');
   const [selectedClass, setSelectedClass] = useState('Grade 10');
   const [subject, setSubject] = useState('');
   const [paperType, setPaperType] = useState('Objective');
   const [examYear, setExamYear] = useState('2026');
+  const [duration, setDuration] = useState('120');
+  const [totalMarks, setTotalMarks] = useState('100');
   const [price, setPrice] = useState('20');
+  const [sourceType, setSourceType] = useState('original');
 
   const [subjects, setSubjects] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -26,6 +26,8 @@ function ExaminationPapers() {
 
   useEffect(() => {
     const loadSubjects = async () => {
+      setSubject('');
+
       const { data, error } = await supabase
         .from('subjects')
         .select('id, name')
@@ -35,6 +37,7 @@ function ExaminationPapers() {
 
       if (error) {
         console.error('Subject loading error:', error);
+        alert(error.message);
         return;
       }
 
@@ -45,8 +48,39 @@ function ExaminationPapers() {
   }, [selectedClass]);
 
   const uploadPaper = async () => {
-    if (!selectedFile || !paperTitle || !subject) {
+    if (!paperTitle.trim() || !subject || !selectedFile) {
       alert('Enter the paper title, select a subject and choose a file.');
+      return;
+    }
+
+    if (!duration || Number(duration) <= 0) {
+      alert('Enter a valid examination duration.');
+      return;
+    }
+
+    if (Number(totalMarks) < 0 || !totalMarks) {
+      alert('Enter valid total marks.');
+      return;
+    }
+
+    if (Number(price) < 0) {
+      alert('Enter a valid paper price.');
+      return;
+    }
+
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+
+    const allowedExtensions = /\.(pdf|doc|docx)$/i;
+
+    if (
+      !allowedExtensions.test(selectedFile.name) ||
+      !allowedTypes.includes(selectedFile.type)
+    ) {
+      alert('Please select a valid PDF or Word document.');
       return;
     }
 
@@ -59,50 +93,79 @@ function ExaminationPapers() {
       return;
     }
 
-    setUploading(true);
-
-    const filePath = `${selectedClass}/${Date.now()}_${selectedFile.name}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from('examination-papers')
-      .upload(filePath, selectedFile);
-
-    if (uploadError) {
-      alert(uploadError.message);
-      setUploading(false);
-      return;
-    }
-
     const classLevelNumber =
       selectedClass === 'Grade 10' ? 10 :
       selectedClass === 'Grade 11' ? 11 : 4;
 
-    const { error: insertError } = await supabase
-      .from('papers')
-      .insert({
-        title: paperTitle,
-        subject_id: selectedSubject.id,
-        class_level: classLevelNumber,
-        file_path: filePath
-      });
+    setUploading(true);
 
-    if (insertError) {
-      alert(insertError.message);
+    try {
+      const { data: { user }, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError || !user) {
+        throw new Error('Please sign in again before uploading.');
+      }
+
+      const safeFileName = selectedFile.name.replace(
+        /[^a-zA-Z0-9._-]/g,
+        '_'
+      );
+
+      const filePath =
+        `${selectedClass}/${Date.now()}_${safeFileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('examination-papers')
+        .upload(filePath, selectedFile);
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { error: insertError } = await supabase
+        .from('papers')
+        .insert({
+          title: paperTitle.trim(),
+          subject_id: selectedSubject.id,
+          class_level: classLevelNumber,
+          duration_minutes: Number(duration),
+          total_marks: Number(totalMarks),
+          price_kes: Number(price),
+          source_type: sourceType,
+          file_path: filePath,
+          created_by: user.id
+        });
+
+      if (insertError) {
+        await supabase.storage
+          .from('examination-papers')
+          .remove([filePath]);
+
+        throw insertError;
+      }
+
+      alert('Examination paper uploaded successfully!');
+
+      setPaperTitle('');
+      setSubject('');
+      setSelectedFile(null);
+      setDuration('120');
+      setTotalMarks('100');
+      setPrice('20');
+      setShowForm(false);
+
+    } catch (error) {
+      console.error('Paper upload error:', error);
+      alert(error.message || 'Paper upload failed.');
+    } finally {
       setUploading(false);
-      return;
     }
-
-    alert('Examination paper uploaded successfully!');
-
-    setSelectedFile(null);
-    setPaperTitle('');
-    setSubject('');
-    setShowForm(false);
-    setUploading(false);
   };
 
   return (
     <section className="content-panel">
+
       <h2>Examination Papers Management</h2>
       <p>Manage examination resources on Edu.kolal.</p>
 
@@ -167,12 +230,44 @@ function ExaminationPapers() {
       </div>
 
       <div className="form-group">
+        <label>Duration (minutes)</label>
+        <input
+          type="number"
+          min="1"
+          value={duration}
+          onChange={(e) => setDuration(e.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label>Total marks</label>
+        <input
+          type="number"
+          min="0"
+          value={totalMarks}
+          onChange={(e) => setTotalMarks(e.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
         <label>Paper price (KSh)</label>
         <input
           type="number"
+          min="0"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
         />
+      </div>
+
+      <div className="form-group">
+        <label>Paper source</label>
+        <select
+          value={sourceType}
+          onChange={(e) => setSourceType(e.target.value)}
+        >
+          <option value="original">Original</option>
+          <option value="licensed">Licensed</option>
+        </select>
       </div>
 
       <button
@@ -185,6 +280,7 @@ function ExaminationPapers() {
 
       {showForm && (
         <div className="form-group">
+
           <label>Upload examination paper</label>
 
           <input
@@ -209,6 +305,7 @@ function ExaminationPapers() {
           >
             {uploading ? 'Uploading...' : 'Upload Paper'}
           </button>
+
         </div>
       )}
 
@@ -219,8 +316,12 @@ function ExaminationPapers() {
         <p><strong>Subject:</strong> {subject || 'Not selected'}</p>
         <p><strong>Type:</strong> {paperType}</p>
         <p><strong>Year:</strong> {examYear}</p>
+        <p><strong>Duration:</strong> {duration} minutes</p>
+        <p><strong>Total marks:</strong> {totalMarks}</p>
         <p><strong>Price:</strong> KSh {price}</p>
+        <p><strong>Source:</strong> {sourceType}</p>
       </div>
+
     </section>
   );
 }
