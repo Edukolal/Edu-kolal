@@ -27,6 +27,12 @@ function ExaminationPapers() {
     'Form 4'
   ];
 
+  const getDefaultDuration = (subjectName) => {
+    return subjectName?.toLowerCase().includes('math')
+      ? '150'
+      : '120';
+  };
+
   useEffect(() => {
     loadSubjects();
   }, [selectedClass]);
@@ -37,6 +43,7 @@ function ExaminationPapers() {
 
   const loadSubjects = async () => {
     setSubject('');
+    setDuration('120');
 
     const { data, error } = await supabase
       .from('subjects')
@@ -265,7 +272,11 @@ function ExaminationPapers() {
             <label>Subject</label>
             <select
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              onChange={(e) => {
+                const selected = e.target.value;
+                setSubject(selected);
+                setDuration(getDefaultDuration(selected));
+              }}
             >
               <option value="">Select subject</option>
               {subjects.map((item) => (
@@ -305,6 +316,9 @@ function ExaminationPapers() {
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
             />
+            <small>
+              Mathematics: 150 minutes. Other subjects: 120 minutes.
+            </small>
           </div>
 
           <div className="form-group">
