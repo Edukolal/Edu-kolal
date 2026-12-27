@@ -16,6 +16,7 @@ function ExaminationPapers() {
   const [subjects, setSubjects] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
 const [uploading, setUploading] = useState(false);
+
 const uploadPaper = async () => {
   if (!selectedFile || !paperTitle || !subject) {
     alert('Enter the paper title, select a subject and choose a file.');
@@ -26,19 +27,43 @@ const uploadPaper = async () => {
 
   const filePath = `${selectedClass}/${Date.now()}_${selectedFile.name}`;
 
-  const { error } = await supabase.storage
+  const { error: uploadError } = await supabase.storage
     .from('examination-papers')
     .upload(filePath, selectedFile);
 
-  if (error) {
-    alert(error.message);
+  if (uploadError) {
+    alert(uploadError.message);
     setUploading(false);
     return;
   }
 
-  alert('Paper uploaded successfully!');
+  const selectedSubject = subjects.find(
+    (item) => item.name === subject
+  );
+
+  const { error: insertError } = await supabase
+    .from('papers')
+    .insert({
+      title: paperTitle,
+      subject_id: selectedSubject.id,
+      class_level: selectedClass,
+      file_path: filePath
+    });
+
+  if (insertError) {
+    alert(insertError.message);
+    setUploading(false);
+    return;
+  }
+
+  alert('Examination paper uploaded successfully!');
+
+  setSelectedFile(null);
+  setPaperTitle('');
+  setSubject('');
   setUploading(false);
 };
+
   const learningLevels = [
     'Grade 10',
     'Grade 11',
